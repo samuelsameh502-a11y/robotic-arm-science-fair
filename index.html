@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080d12">
+  <meta name="description" content="A hands-on interactive guide to designing, building, wiring, and programming a servo-powered robotic arm.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230d171d'/%3E%3Cpath d='M32 13v8m-4-9h8' stroke='%2378f0c2' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='14' y='22' width='36' height='29' rx='9' fill='%2317242a' stroke='%2378f0c2' stroke-width='3'/%3E%3Ccircle cx='25' cy='34' r='3' fill='%2378f0c2'/%3E%3Ccircle cx='39' cy='34' r='3' fill='%2378f0c2'/%3E%3Cpath d='M25 43h14M10 31h4m36 0h4' stroke='%2378f0c2' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oxanium:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Build a Robotic Arm — Maker Lab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080d12;
+      --panel: #101820;
+      --line: #25343e;
+      --text: #eef4f3;
+      --muted: #91a2a8;
+      --mint: #78f0c2;
+      --blue: #70b9ff;
+      --amber: #ffcb75;
+      --coral: #ff8277;
+      --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --display: "Oxanium", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 85px; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 75% 4%, rgba(52,119,105,.13), transparent 34rem), var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .wrap { width: min(1160px, calc(100% - 44px)); margin-inline: auto; }
+    .topbar {
+      height: 66px;
+      border-bottom: 1px solid rgba(145,162,168,.15);
+      display: flex;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(8,13,18,.86);
+      backdrop-filter: blur(16px);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; font: 700 13px var(--display); letter-spacing: .1em; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 42px;
+      border: 1px solid rgba(120,240,194,.56);
+      border-radius: 12px;
+      color: var(--mint);
+      background: radial-gradient(circle at 50% 42%, rgba(112,185,255,.16), transparent 68%), linear-gradient(145deg, #14242a, #0c151b);
+      box-shadow: inset 0 0 14px rgba(120,240,194,.07), 0 0 18px rgba(120,240,194,.08);
+    }
+    .brand-mark svg { width: 34px; height: 34px; overflow: visible; }
+    .brand-title { display: block; color: var(--text); font: 700 13px/1.35 var(--display); letter-spacing: .11em; }
+    .brand small { display: block; margin-top: 2px; color: var(--mint); font: 8px/1.4 var(--mono); letter-spacing: .08em; }
+    .nav-links { display: flex; align-items: center; gap: 25px; color: #b8c5c6; font-size: 12px; }
+    .nav-links a:hover { color: var(--mint); }
+    .nav-cta { padding: 8px 13px; border: 1px solid #33434b; border-radius: 7px; color: var(--mint) !important; }
+    .hero { padding: 73px 0 68px; overflow: hidden; }
+    .hero-grid { display: grid; grid-template-columns: .94fr 1.06fr; gap: 46px; align-items: center; }
+    .eyebrow, .section-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--mint);
+      font: 10px var(--mono);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px var(--mint); animation: blink 1.8s infinite; }
+    @keyframes blink { 50% { opacity: .4; box-shadow: 0 0 3px var(--mint); } }
+    h1 { margin: 17px 0; max-width: 590px; font: 700 clamp(42px,6vw,72px)/.99 var(--display); letter-spacing: -.045em; }
+    h1 span { color: var(--mint); }
+    .hero-copy { max-width: 490px; color: #a7b5b8; font-size: 15px; line-height: 1.8; }
+    .hero-actions { display: flex; align-items: center; gap: 12px; margin-top: 25px; flex-wrap: wrap; }
+    .button {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 9px;
+      padding: 11px 16px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .2s, border-color .2s;
+    }
+    .button:hover { transform: translateY(-2px); }
+    .button-primary { background: var(--mint); color: #08130f; }
+    .button-quiet { border-color: #314149; color: #d3dddc; background: transparent; }
+    .hero-facts { display: flex; gap: 27px; margin-top: 31px; }
+    .hero-facts strong { display: block; font-size: 15px; }
+    .hero-facts span { color: var(--muted); font: 9px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+    .simulator {
+      min-width: 0;
+      border: 1px solid #26363e;
+      border-radius: 13px;
+      background: linear-gradient(155deg, rgba(21,33,40,.96), rgba(11,18,24,.98));
+      box-shadow: 0 28px 80px rgba(0,0,0,.28);
+      overflow: hidden;
+      animation: float-in .8s both;
+    }
+    @keyframes float-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .sim-head { height: 48px; padding: 0 16px; border-bottom: 1px solid #25333b; display: flex; justify-content: space-between; align-items: center; }
+    .sim-title { color: #d9e3e1; font: 10px var(--mono); letter-spacing: .07em; }
+    .live { display: inline-flex; align-items: center; gap: 7px; color: #a6b7b7; font: 9px var(--mono); }
+    .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
+    .diagram-wrap {
+      height: 328px;
+      position: relative;
+      background-image: linear-gradient(rgba(138,171,168,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(138,171,168,.06) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    .diagram-wrap::after { position: absolute; content: ""; inset: auto 0 0; height: 70px; background: linear-gradient(transparent, rgba(10,17,22,.45)); pointer-events: none; }
+    #armDiagram { width: 100%; height: 100%; overflow: visible; }
+    .arm-link { stroke: #8ca2a4; stroke-width: 20; stroke-linecap: round; filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); }
+    .arm-highlight { stroke: #d4dfd9; stroke-width: 4; stroke-linecap: round; opacity: .52; }
+    .joint-shell { fill: #17242a; stroke: var(--mint); stroke-width: 4; }
+    .joint-core { fill: var(--mint); }
+    .arm-label { fill: #9eb4b4; font: 9px var(--mono); letter-spacing: .06em; }
+    .guide-line { stroke: rgba(120,240,194,.43); stroke-width: 1; stroke-dasharray: 4 5; }
+    .base { fill: #24333a; stroke: #667d7e; stroke-width: 2; }
+    .control-panel { padding: 15px 17px 16px; border-top: 1px solid #25333b; display: grid; grid-template-columns: 1fr 1fr auto; gap: 14px; align-items: center; }
+    .slider-control label { display: flex; justify-content: space-between; color: #afc0bf; font: 9px var(--mono); margin-bottom: 7px; }
+    .slider-control output { color: var(--mint); }
+    input[type="range"] { display: block; width: 100%; height: 4px; accent-color: var(--mint); cursor: pointer; }
+    .icon-button { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid #34454c; border-radius: 8px; background: #152129; cursor: pointer; color: var(--mint); font-size: 15px; }
+    .icon-button:hover { border-color: var(--mint); }
+    .sim-foot { padding: 0 17px 14px; color: #6f8589; font: 9px var(--mono); }
+    .ticker { border-block: 1px solid #202e35; background: #0c1318; }
+    .ticker-inner { min-height: 51px; display: flex; align-items: center; justify-content: space-between; gap: 15px; flex-wrap: wrap; color: #94a6a8; font: 9px var(--mono); letter-spacing: .07em; text-transform: uppercase; }
+    .ticker-inner span { display: inline-flex; align-items: center; gap: 8px; }
+    .ticker-inner b { color: var(--mint); font-weight: 500; }
+    main section:not(.hero) { padding: 87px 0; border-bottom: 1px solid rgba(145,162,168,.13); }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 25px; margin-bottom: 31px; }
+    .section-heading h2 { margin: 9px 0 0; font: 600 clamp(29px,4vw,42px)/1.12 var(--display); letter-spacing: -.035em; }
+    .section-heading p { max-width: 395px; margin: 0; color: var(--muted); font-size: 13px; }
+    .concept-grid { display: grid; grid-template-columns: 1.07fr .93fr; gap: 17px; }
+    .concept-card, .info-card, .step-card { border: 1px solid #26353d; border-radius: 10px; background: linear-gradient(150deg,#121c23,#0d141a); }
+    .concept-card { padding: 23px; min-height: 214px; position: relative; overflow: hidden; }
+    .concept-card h3, .info-card h3 { margin: 0 0 8px; font: 600 16px/1.3 var(--sans); letter-spacing: -.025em; }
+    .concept-card p, .info-card p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.75; }
+    .concept-card .section-kicker { margin-bottom: 13px; font-size: 9px; }
+    .mini-axis { margin-top: 20px; display: flex; align-items: center; gap: 9px; color: #c7d4d1; font: 10px var(--mono); }
+    .axis-line { height: 1px; flex: 1; position: relative; background: #526669; }
+    .axis-line::after { position: absolute; top: -4px; left: 47%; width: 8px; height: 8px; content: ""; border: 1px solid var(--mint); border-radius: 50%; background: #15211e; }
+    .joint-orbit { position: absolute; width: 155px; height: 155px; right: 12px; bottom: -61px; border: 1px solid rgba(112,185,255,.28); border-radius: 50%; }
+    .joint-orbit::before, .joint-orbit::after { position: absolute; content: ""; border: 1px dashed rgba(112,185,255,.24); border-radius: 50%; inset: 20px; }
+    .joint-orbit::after { inset: 49px; background: rgba(112,185,255,.14); }
+    .components-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+    .info-card { padding: 18px; min-height: 176px; }
+    .part-icon { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 19px; border: 1px solid #35474c; border-radius: 9px; color: var(--mint); font: 13px var(--mono); }
+    .info-card h3 { font-size: 13px; }
+    .info-card p { font-size: 11px; }
+    .spec { display: inline-block; margin-top: 13px; color: var(--blue); font: 9px var(--mono); }
+    .callout { margin-top: 15px; padding: 13px 15px; border-left: 2px solid var(--amber); background: rgba(255,203,117,.055); color: #bfc6bf; font-size: 11px; }
+    .callout strong { color: var(--amber); }
+    .build-list { display: grid; grid-template-columns: repeat(2,1fr); gap: 13px; counter-reset: steps; }
+    .step-card { position: relative; padding: 20px 21px 20px 63px; min-height: 163px; counter-increment: steps; }
+    .step-card::before { content: "0" counter(steps); position: absolute; left: 19px; top: 20px; color: var(--mint); font: 11px var(--mono); }
+    .step-card h3 { margin: 0 0 7px; font: 600 14px/1.35 var(--sans); letter-spacing: -.02em; }
+    .step-card p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.8; }
+    .step-tag { display: inline-block; margin-top: 12px; color: #809393; font: 9px var(--mono); letter-spacing: .05em; }
+    .sequence { display: flex; align-items: center; gap: 7px; margin-top: 14px; flex-wrap: wrap; color: #b6c4c0; font: 9px var(--mono); }
+    .sequence span { padding: 4px 7px; border: 1px solid #34454b; border-radius: 4px; }
+    .sequence i { color: var(--mint); font-style: normal; }
+    .wiring-layout { display: grid; grid-template-columns: 1fr .8fr; gap: 17px; }
+    .wiring-card { padding: 20px; border: 1px solid #26353d; border-radius: 10px; background: #0e171d; }
+    .wiring-card h3 { margin: 0 0 16px; font-size: 13px; }
+    .wire-row { display: grid; grid-template-columns: 9px 1fr auto; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #202e34; color: #c5d0ce; font-size: 11px; }
+    .wire-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .wire-row code { color: #93a6a7; font: 9px var(--mono); }
+    .wire-red { background: var(--coral); } .wire-black { background: #819198; } .wire-orange { background: var(--amber); }
+    .wiring-note { margin: 13px 0 0; color: var(--muted); font-size: 11px; line-height: 1.75; }
+    .code-card { border: 1px solid #26353d; border-radius: 10px; overflow: hidden; background: #0b1217; }
+    .code-head { padding: 12px 15px; border-bottom: 1px solid #25333b; display: flex; justify-content: space-between; color: #b9c9c6; font: 9px var(--mono); }
+    pre { margin: 0; padding: 16px; overflow: auto; color: #c6d5d0; font: 10px/1.85 var(--mono); }
+    .code-comment { color: #718985; } .code-key { color: var(--blue); } .code-num { color: var(--amber); } .code-string { color: var(--mint); }
+    .copy-button { border: 0; background: transparent; color: var(--mint); cursor: pointer; font: 9px var(--mono); padding: 9px 0; }
+    .checkpoint { display: flex; gap: 11px; align-items: flex-start; margin-top: 13px; color: #aab8b7; font-size: 11px; }
+    .check-icon { color: var(--mint); }
+    .tune-layout { display: grid; grid-template-columns: .8fr 1.2fr; gap: 20px; align-items: center; }
+    .tune-copy h2 { margin: 10px 0 13px; font: 600 clamp(29px,4vw,42px)/1.08 var(--display); letter-spacing: -.035em; }
+    .tune-copy p { color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .tune-controls { padding: 21px; border: 1px solid #26353d; border-radius: 10px; background: #10191f; }
+    .tune-controls .slider-control { margin-bottom: 20px; }
+    .tune-controls .slider-control:last-of-type { margin-bottom: 10px; }
+    .preset-row { display: flex; gap: 8px; margin-top: 17px; flex-wrap: wrap; }
+    .preset { padding: 7px 10px; border: 1px solid #34454c; border-radius: 6px; background: transparent; color: #afbfbd; font: 9px var(--mono); cursor: pointer; }
+    .preset:hover, .preset[aria-pressed="true"] { border-color: var(--mint); color: var(--mint); }
+    .status-line { min-height: 17px; margin-top: 12px; color: #849998; font: 9px var(--mono); }
+    .footer { padding: 31px 0; color: #7f9093; font: 9px var(--mono); }
+    .footer-inner { display: flex; justify-content: space-between; gap: 15px; flex-wrap: wrap; }
+    .footer strong { color: #b5c5c1; font-weight: 500; }
+    .reveal { opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+    @media (max-width: 850px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 35px; }
+      .hero { padding-top: 54px; }
+      .hero-copy { max-width: 600px; }
+      .components-grid { grid-template-columns: repeat(2,1fr); }
+      .concept-grid, .wiring-layout { grid-template-columns: 1fr; }
+      .tune-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .wrap { width: min(100% - 30px,1160px); }
+      .topbar { height: 58px; }
+      .nav-links { gap: 13px; }
+      .nav-links a:not(.nav-cta) { display: none; }
+      .hero { padding: 43px 0; }
+      h1 { font-size: 48px; }
+      .diagram-wrap { height: 270px; }
+      .control-panel { grid-template-columns: 1fr 1fr; gap: 11px; }
+      .icon-button { grid-column: 2; grid-row: 1 / span 2; justify-self: end; align-self: center; }
+      main section:not(.hero) { padding: 65px 0; }
+      .section-heading { align-items: start; flex-direction: column; }
+      .components-grid, .build-list { grid-template-columns: 1fr; }
+      .hero-facts { gap: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="nav wrap" aria-label="Main navigation">
+      <a class="brand" href="#top" aria-label="Science fair robotic arm project">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <ellipse cx="24" cy="22" rx="17" ry="7.5" transform="rotate(-38 24 22)" stroke="#70b9ff" stroke-opacity=".72" stroke-width="1"/>
+            <circle cx="10.8" cy="12.2" r="1.7" fill="#70b9ff"/>
+            <circle cx="37.4" cy="31.6" r="1.7" fill="#70b9ff"/>
+            <path d="M10 38h16l-2.5 3H12.5L10 38Z" fill="#263b40" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+            <path d="m18 37-1.2-8.5 7-5.8 6.1-7" stroke="#d7e5df" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="17" cy="28.5" r="3.1" fill="#122027" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="24" cy="22.7" r="2.7" fill="#122027" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="29.8" cy="15.7" r="2.4" fill="#122027" stroke="currentColor" stroke-width="1.4"/>
+            <path d="m29.8 15.7 4.1-3.1m-4.1 3.1 4.8 1.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="34.2" cy="11.9" r="1.1" fill="#ffcb75"/>
+            <circle cx="35" cy="17.1" r="1.1" fill="#ffcb75"/>
+          </svg>
+        </span>
+        <span><span class="brand-title">SCIENCE FAIR</span><small>ROBOTIC ARM / PROJECT 01</small></span>
+      </a>
+      <div class="nav-links">
+        <a href="#anatomy">Anatomy</a>
+        <a href="#build">Build guide</a>
+        <a href="#wiring">Electronics</a>
+        <a class="nav-cta" href="#simulator">Try the simulator ↗</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-grid wrap">
+        <div>
+          <div class="eyebrow"><span class="pulse"></span> A hands-on robotics workshop</div>
+          <h1 id="hero-title">Make a<br><span>robotic arm.</span></h1>
+          <p class="hero-copy">From the first joint to the final servo sweep. Learn how a small, 4-axis robotic arm works, build one from approachable parts, and bring it to life with code.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#build">Start building <span aria-hidden="true">→</span></a>
+            <a class="button button-quiet" href="#anatomy">Explore the anatomy</a>
+          </div>
+          <div class="hero-facts" aria-label="Project details">
+            <div><strong>4 axes</strong><span>of movement</span></div>
+            <div><strong>Beginner</strong><span>friendly build</span></div>
+            <div><strong>~2 hours</strong><span>build time</span></div>
+          </div>
+        </div>
+
+        <div class="simulator" id="simulator">
+          <div class="sim-head"><span class="sim-title">ARM / KINEMATICS PREVIEW</span><span class="live">SYSTEM ONLINE</span></div>
+          <div class="diagram-wrap">
+            <svg id="armDiagram" viewBox="0 0 520 328" role="img" aria-labelledby="armTitle armDesc">
+              <title id="armTitle">Interactive diagram of a four-axis robotic arm</title>
+              <desc id="armDesc">A base, shoulder, elbow and gripper. Change the joint sliders below to move the arm.</desc>
+              <line class="guide-line" x1="30" y1="276" x2="490" y2="276"/>
+              <line class="guide-line" x1="79" y1="35" x2="79" y2="276"/>
+              <text class="arm-label" x="35" y="46">Z / HEIGHT</text>
+              <text class="arm-label" x="395" y="294">REACH →</text>
+              <g>
+                <path id="upperLink" class="arm-link"/>
+                <path id="upperHighlight" class="arm-highlight"/>
+                <path id="foreLink" class="arm-link"/>
+                <path id="foreHighlight" class="arm-highlight"/>
+                <path id="toolLink" class="arm-link"/>
+                <path id="toolHighlight" class="arm-highlight"/>
+                <path id="gripperA" stroke="#78f0c2" stroke-width="5" stroke-linecap="round"/>
+                <path id="gripperB" stroke="#78f0c2" stroke-width="5" stroke-linecap="round"/>
+                <circle id="baseJoint" class="joint-shell" r="13"/>
+                <circle id="baseCore" class="joint-core" r="4"/>
+                <circle id="shoulderJoint" class="joint-shell" r="11"/>
+                <circle id="shoulderCore" class="joint-core" r="3.5"/>
+                <circle id="elbowJoint" class="joint-shell" r="10"/>
+                <circle id="elbowCore" class="joint-core" r="3"/>
+                <circle id="wristJoint" class="joint-shell" r="7"/>
+                <path class="base" d="M226 258h68l13 17h-94z"/>
+                <path d="M250 276v9m20-9v9" stroke="#71878a" stroke-width="3" stroke-linecap="round"/>
+              </g>
+              <text class="arm-label" x="274" y="230">01 BASE</text>
+              <text class="arm-label" x="202" y="154">02 SHOULDER</text>
+              <text class="arm-label" x="145" y="93">03 ELBOW</text>
+              <text class="arm-label" x="70" y="58">04 GRIPPER</text>
+            </svg>
+          </div>
+          <div class="control-panel">
+            <div class="slider-control">
+              <label for="shoulderSlider">SHOULDER <output id="shoulderValue" for="shoulderSlider">55°</output></label>
+              <input id="shoulderSlider" type="range" min="15" max="105" value="55" aria-label="Shoulder angle">
+            </div>
+            <div class="slider-control">
+              <label for="elbowSlider">ELBOW <output id="elbowValue" for="elbowSlider">70°</output></label>
+              <input id="elbowSlider" type="range" min="15" max="130" value="70" aria-label="Elbow angle">
+            </div>
+            <button class="icon-button" id="playButton" type="button" aria-label="Play arm movement" title="Play movement">▶</button>
+          </div>
+          <div class="sim-foot">DRAG THE JOINT CONTROLS TO SEE THE LINKAGE MOVE</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ticker">
+      <div class="ticker-inner wrap">
+        <span><b>01</b> Design the mechanism</span><span><b>02</b> Assemble the structure</span>
+        <span><b>03</b> Wire the controller</span><span><b>04</b> Upload &amp; iterate</span>
+      </div>
+    </div>
+
+    <section id="anatomy">
+      <div class="wrap reveal">
+        <div class="section-heading">
+          <div><span class="section-kicker">01 / Understand the machine</span><h2>One arm. Four useful motions.</h2></div>
+          <p>A robotic arm is a chain of rigid links connected by motorized joints. Each axis adds a new way to position or orient the tool.</p>
+        </div>
+        <div class="concept-grid">
+          <article class="concept-card">
+            <span class="section-kicker">THE KINEMATIC CHAIN</span>
+            <h3>Links reach. Joints rotate.</h3>
+            <p>The base turns the whole arm. Shoulder and elbow lift the links; the wrist tips the gripper. Together, they move an object through a small 3D workspace.</p>
+            <div class="mini-axis"><span>BASE</span><span class="axis-line"></span><span>TOOL</span></div>
+            <div class="joint-orbit" aria-hidden="true"></div>
+          </article>
+          <article class="concept-card">
+            <span class="section-kicker">THE CONTROL LOOP</span>
+            <h3>Command → motion → feedback.</h3>
+            <p>A controller sends timed pulses to each servo. The servo's internal feedback circuit compares the requested angle with its actual shaft position and corrects the error.</p>
+            <div class="sequence"><span>INPUT</span><i>→</i><span>CONTROLLER</span><i>→</i><span>SERVO</span><i>→</i><span>MOTION</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="parts">
+      <div class="wrap reveal">
+        <div class="section-heading">
+          <div><span class="section-kicker">02 / Gather your components</span><h2>The parts behind the motion.</h2></div>
+          <p>Start with lightweight links and modest loads. This example uses common hobby electronics and can be adapted to a laser-cut, printed, or hand-built frame.</p>
+        </div>
+        <div class="components-grid">
+          <article class="info-card"><div class="part-icon">01</div><h3>Arduino Uno</h3><p>Reads control inputs and generates servo position signals. A compatible microcontroller board works too.</p><span class="spec">1 × CONTROLLER</span></article>
+          <article class="info-card"><div class="part-icon">04</div><h3>Hobby servos</h3><p>Four position servos: base, shoulder, elbow, and wrist. Use a stronger torque-rated servo for the shoulder.</p><span class="spec">4 × POSITION SERVOS</span></article>
+          <article class="info-card"><div class="part-icon">↗</div><h3>Arm links + frame</h3><p>Rigid lightweight brackets, a base plate, servo horns, and small screws. Acrylic, plywood, or 3D prints work.</p><span class="spec">1 × STRUCTURE SET</span></article>
+          <article class="info-card"><div class="part-icon">5V</div><h3>External 5 V supply</h3><p>A regulated supply sized for the servos' combined current. Add a breadboard, jumper wires, and a USB cable.</p><span class="spec">1 × SERVO SUPPLY</span></article>
+        </div>
+        <div class="callout"><strong>Power matters:</strong> don't power several servos from the Arduino's 5 V pin. Servos can draw large current spikes; use a separate regulated supply and connect its ground to the Arduino ground.</div>
+      </div>
+    </section>
+
+    <section id="build">
+      <div class="wrap reveal">
+        <div class="section-heading">
+          <div><span class="section-kicker">03 / Build the mechanism</span><h2>From loose parts to first movement.</h2></div>
+          <p>Take your time with alignment. A square, low-friction arm is easier to tune and puts less strain on the motors.</p>
+        </div>
+        <div class="build-list">
+          <article class="step-card"><h3>Plan the reach &amp; payload</h3><p>Sketch the base, two links, wrist, and gripper. Keep the arm short and the payload light: a longer reach multiplies the torque the shoulder must hold.</p><span class="step-tag">DESIGN / MEASURE BEFORE CUTTING</span></article>
+          <article class="step-card"><h3>Center each servo</h3><p>Before fitting horns, command each servo to about 90°. Attach the horn and link near the middle of its travel, leaving room to move in both directions.</p><span class="step-tag">CALIBRATE / KEEP CLEAR OF STOPS</span></article>
+          <article class="step-card"><h3>Assemble the base &amp; links</h3><p>Fix the base servo securely. Add the shoulder link, elbow servo, forearm, then wrist and gripper. Tighten screws enough to prevent wobble without binding pivots.</p><span class="step-tag">MECHANICAL / CHECK EACH JOINT BY HAND</span></article>
+          <article class="step-card"><h3>Wire one servo at a time</h3><p>Connect signal wires to separate digital pins. Route servo power from the external 5 V supply; join supply ground and Arduino ground before connecting signals.</p><span class="step-tag">ELECTRICAL / POWER OFF WHILE WIRING</span></article>
+          <article class="step-card"><h3>Upload a gentle test</h3><p>Start with one unloaded servo and a small angle sweep. Add joints one at a time, checking direction, clearance, heat, and current before increasing motion.</p><span class="step-tag">TEST / STOP IF A SERVO BUZZES OR STALLS</span></article>
+          <article class="step-card"><h3>Fit the gripper &amp; tune</h3><p>Align the jaws to close evenly. Set safe angle limits for your frame, then tune the motion to lift a small, soft object without hitting mechanical stops.</p><span class="step-tag">ITERATE / SMALL MOVES FIRST</span></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="wiring">
+      <div class="wrap reveal">
+        <div class="section-heading">
+          <div><span class="section-kicker">04 / Connect the electronics</span><h2>Signals from the board.<br>Current from the supply.</h2></div>
+          <p>Servo wire colors vary by manufacturer. Check your servo's datasheet and connector labels before applying power.</p>
+        </div>
+        <div class="wiring-layout">
+          <div class="wiring-card">
+            <h3>Four-channel wiring map</h3>
+            <div class="wire-row"><span class="wire-dot wire-orange"></span><span>Base servo signal</span><code>D3</code></div>
+            <div class="wire-row"><span class="wire-dot wire-orange"></span><span>Shoulder servo signal</span><code>D5</code></div>
+            <div class="wire-row"><span class="wire-dot wire-orange"></span><span>Elbow servo signal</span><code>D6</code></div>
+            <div class="wire-row"><span class="wire-dot wire-orange"></span><span>Wrist servo signal</span><code>D9</code></div>
+            <div class="wire-row"><span class="wire-dot wire-red"></span><span>All servo positive leads</span><code>EXT. +5 V</code></div>
+            <div class="wire-row"><span class="wire-dot wire-black"></span><span>Servo supply negative + board GND</span><code>COMMON GND</code></div>
+            <p class="wiring-note">The board's signal pins control position; the external supply delivers motor current. Never connect the external supply's positive output to the Arduino 5 V pin. Verify supply voltage and polarity before powering up.</p>
+          </div>
+          <div>
+            <div class="code-card">
+              <div class="code-head"><span>arm_test.ino</span><span>ARDUINO / SERVO LIBRARY</span></div>
+              <pre><code><span class="code-key">#include</span> <span class="code-string">&lt;Servo.h&gt;</span>
+
+Servo shoulder;
+<span class="code-key">const int</span> shoulderPin = <span class="code-num">5</span>;
+
+<span class="code-key">void</span> <span class="code-string">setup</span>() {
+  shoulder.attach(shoulderPin);
+}
+
+<span class="code-key">void</span> <span class="code-string">loop</span>() {
+  <span class="code-comment">// Small, slow sweep to check clearance.</span>
+  shoulder.write(<span class="code-num">70</span>);
+  delay(<span class="code-num">700</span>);
+  shoulder.write(<span class="code-num">100</span>);
+  delay(<span class="code-num">700</span>);
+}</code></pre>
+            </div>
+            <button class="copy-button" id="copyCode" type="button">COPY EXAMPLE ↗</button>
+            <div class="checkpoint"><span class="check-icon">✓</span><span>Start with one servo. If it jitters or resets the board, disconnect power and check the supply capacity and shared ground.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tune">
+      <div class="wrap tune-layout reveal">
+        <div class="tune-copy">
+          <span class="section-kicker">05 / Make it move</span>
+          <h2>Try a motion sequence.</h2>
+          <p>Real servos need safe mechanical limits. Use the simulator to explore a few shoulder and elbow poses before trying small, supervised movements on your build.</p>
+          <p>Keep fingers clear of joints. Disconnect power before adjusting a linkage or troubleshooting wiring.</p>
+        </div>
+        <div class="tune-controls">
+          <div class="slider-control">
+            <label for="tuneShoulder">SHOULDER ANGLE <output id="tuneShoulderValue" for="tuneShoulder">55°</output></label>
+            <input id="tuneShoulder" type="range" min="15" max="105" value="55" aria-label="Tune shoulder angle">
+          </div>
+          <div class="slider-control">
+            <label for="tuneElbow">ELBOW ANGLE <output id="tuneElbowValue" for="tuneElbow">70°</output></label>
+            <input id="tuneElbow" type="range" min="15" max="130" value="70" aria-label="Tune elbow angle">
+          </div>
+          <div class="preset-row" aria-label="Arm pose presets">
+            <button class="preset" type="button" data-shoulder="85" data-elbow="35" aria-pressed="false">REACH</button>
+            <button class="preset" type="button" data-shoulder="50" data-elbow="95" aria-pressed="false">PICK UP</button>
+            <button class="preset" type="button" data-shoulder="30" data-elbow="45" aria-pressed="false">REST</button>
+          </div>
+          <div class="status-line" id="poseStatus" role="status" aria-live="polite">POSE READY / MOVE A SLIDER OR PICK A PRESET</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner wrap"><span><strong>MAKER / LAB</strong> — BUILD SERIES 001</span><span>LEARN BY MAKING. MOVE WITH CARE.</span></div>
+  </footer>
+
+  <script>
+    (() => {
+      const byId = (id) => document.getElementById(id);
+      const shoulderInputs = [byId("shoulderSlider"), byId("tuneShoulder")];
+      const elbowInputs = [byId("elbowSlider"), byId("tuneElbow")];
+      const status = byId("poseStatus");
+      const playButton = byId("playButton");
+      let animationTimer;
+      let animationIndex = 0;
+
+      function updateArm(shoulder, elbow, announce = true) {
+        const base = { x: 260, y: 244 };
+        const upperLength = 106;
+        const foreLength = 86;
+        const toolLength = 39;
+        const shoulderRad = (180 - shoulder) * Math.PI / 180;
+        const elbowRad = shoulderRad + (90 - elbow) * Math.PI / 180;
+        const elbowPoint = {
+          x: base.x + upperLength * Math.cos(shoulderRad),
+          y: base.y - upperLength * Math.sin(shoulderRad)
+        };
+        const wristPoint = {
+          x: elbowPoint.x + foreLength * Math.cos(elbowRad),
+          y: elbowPoint.y - foreLength * Math.sin(elbowRad)
+        };
+        const toolRad = elbowRad - 0.3;
+        const toolPoint = {
+          x: wristPoint.x + toolLength * Math.cos(toolRad),
+          y: wristPoint.y - toolLength * Math.sin(toolRad)
+        };
+        const segments = [
+          ["upperLink", base, elbowPoint, 0],
+          ["upperHighlight", base, elbowPoint, 5],
+          ["foreLink", elbowPoint, wristPoint, 0],
+          ["foreHighlight", elbowPoint, wristPoint, 5],
+          ["toolLink", wristPoint, toolPoint, 0],
+          ["toolHighlight", wristPoint, toolPoint, 5]
+        ];
+        segments.forEach(([id, from, to, offset]) => {
+          byId(id).setAttribute("d", `M${from.x} ${from.y - offset} L${to.x} ${to.y - offset}`);
+        });
+        [["baseJoint", base], ["baseCore", base], ["shoulderJoint", elbowPoint],
+          ["shoulderCore", elbowPoint], ["elbowJoint", wristPoint], ["elbowCore", wristPoint],
+          ["wristJoint", toolPoint]].forEach(([id, point]) => {
+          byId(id).setAttribute("cx", point.x);
+          byId(id).setAttribute("cy", point.y);
+        });
+        byId("gripperA").setAttribute("d", `M${toolPoint.x} ${toolPoint.y} L${toolPoint.x - 12} ${toolPoint.y - 17}`);
+        byId("gripperB").setAttribute("d", `M${toolPoint.x} ${toolPoint.y} L${toolPoint.x + 12} ${toolPoint.y - 17}`);
+        shoulderInputs.forEach((input) => { input.value = shoulder; });
+        elbowInputs.forEach((input) => { input.value = elbow; });
+        byId("shoulderValue").textContent = `${shoulder}°`;
+        byId("elbowValue").textContent = `${elbow}°`;
+        byId("tuneShoulderValue").textContent = `${shoulder}°`;
+        byId("tuneElbowValue").textContent = `${elbow}°`;
+        document.querySelectorAll(".preset").forEach((button) => {
+          const selected = Number(button.dataset.shoulder) === shoulder && Number(button.dataset.elbow) === elbow;
+          button.setAttribute("aria-pressed", String(selected));
+        });
+        if (announce && status) status.textContent = `POSE UPDATED / SHOULDER ${shoulder}° / ELBOW ${elbow}°`;
+      }
+
+      function stopAnimation() {
+        window.cancelAnimationFrame(animationTimer);
+        animationTimer = undefined;
+        playButton.textContent = "▶";
+        playButton.setAttribute("aria-label", "Play arm movement");
+        if (status.textContent.startsWith("SEQUENCE PLAYING")) {
+          status.textContent = "SEQUENCE PAUSED / CURRENT JOINT ANGLES HELD";
+        }
+      }
+
+      shoulderInputs.forEach((input) => input.addEventListener("input", () => {
+        if (animationTimer) stopAnimation();
+        updateArm(Number(input.value), Number(elbowInputs[0].value));
+      }));
+      elbowInputs.forEach((input) => input.addEventListener("input", () => {
+        if (animationTimer) stopAnimation();
+        updateArm(Number(shoulderInputs[0].value), Number(input.value));
+      }));
+      document.querySelectorAll(".preset").forEach((button) => {
+        button.addEventListener("click", () => {
+          if (animationTimer) stopAnimation();
+          updateArm(Number(button.dataset.shoulder), Number(button.dataset.elbow));
+        });
+      });
+      playButton.addEventListener("click", () => {
+        if (animationTimer) {
+          stopAnimation();
+          return;
+        }
+        const poses = [[55,70], [85,35], [50,95], [30,45]];
+        animationIndex = 0;
+        let fromShoulder = Number(shoulderInputs[0].value);
+        let fromElbow = Number(elbowInputs[0].value);
+        let startedAt;
+        playButton.textContent = "Ⅱ";
+        playButton.setAttribute("aria-label", "Pause arm movement");
+        status.textContent = "SEQUENCE PLAYING / FOUR POSITIONS";
+        const animate = (timestamp) => {
+          if (startedAt === undefined) startedAt = timestamp;
+          const progress = Math.min((timestamp - startedAt) / 850, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const pose = poses[animationIndex];
+          updateArm(
+            Math.round(fromShoulder + (pose[0] - fromShoulder) * eased),
+            Math.round(fromElbow + (pose[1] - fromElbow) * eased),
+            false
+          );
+          if (progress === 1) {
+            fromShoulder = pose[0];
+            fromElbow = pose[1];
+            animationIndex = (animationIndex + 1) % poses.length;
+            startedAt = timestamp;
+          }
+          animationTimer = window.requestAnimationFrame(animate);
+        };
+        animationTimer = window.requestAnimationFrame(animate);
+      });
+      byId("copyCode").addEventListener("click", async (event) => {
+        const code = [
+          "#include <Servo.h>", "", "Servo shoulder;", "const int shoulderPin = 5;", "",
+          "void setup() {", "  shoulder.attach(shoulderPin);", "}", "",
+          "void loop() {", "  // Small, slow sweep to check clearance.",
+          "  shoulder.write(70);", "  delay(700);", "  shoulder.write(100);",
+          "  delay(700);", "}"
+        ].join("\n");
+        const button = event.currentTarget;
+        try {
+          await navigator.clipboard.writeText(code);
+          button.textContent = "COPIED ✓";
+        } catch (error) {
+          button.textContent = "COPY FAILED — SELECT CODE";
+        }
+        window.setTimeout(() => { button.textContent = "COPY EXAMPLE ↗"; }, 1800);
+      });
+
+      const revealItems = document.querySelectorAll(".reveal");
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver((entries, currentObserver) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("visible");
+              currentObserver.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1 });
+        revealItems.forEach((item) => observer.observe(item));
+      } else {
+        revealItems.forEach((item) => item.classList.add("visible"));
+      }
+      updateArm(55, 70, false);
+    })();
+  </script>
+</body>
+</html>
